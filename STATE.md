@@ -178,7 +178,15 @@ In order (repo work first, then wp-admin, then off-site):
   contact line + disclaimer), in the Big On Digital "Email Signature"
   Drive folder (1-ezHvWBFV2xq_DGxNaORS3o4cJVjQXDl), file
   1Vq-BgBTKAfyPMnP0XZ9gLlOvQgb-2jmN; the folder's link access is
-  "anyone can EDIT". The older private copy was moved to the trash (2 Dec). SOP + disclaimer doc:
+  "anyone can EDIT". The older private copy was moved to the trash (2 Dec).
+- **Classic Outlook embeds the banner (found 2 Dec):** Wayne's test
+  (wtaylor@mweb.co.za, classic Outlook) carried the banner as
+  cid:/image001.gif, a frozen copy, so the seasonal switch can't reach it.
+  Fix: build/email-signature/install-wht-signature.ps1 (also in the Drive
+  folder) writes %APPDATA%\Microsoft\Signatures\WHT Standard.htm with the
+  banner as a web link and sets HKCU ...\Outlook\Options\Mail
+  "Send Pictures With Document" = 0. Tested into a temp folder only; not yet
+  run on Wayne's PC. SOP step 1 now has a classic Outlook section. SOP + disclaimer doc:
   https://claude.ai/artifact/EA3Hi6b5t3EBDFXStLRm1n (WHT to approve the
   disclaimer). GA4: Holly added as Administrator; andy@ and dominique@
   bigondigital.co.za are not Google accounts.
