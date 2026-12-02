@@ -180,6 +180,15 @@ In order (repo work first, then wp-admin, then off-site):
   https://claude.ai/artifact/EA3Hi6b5t3EBDFXStLRm1n (WHT to approve the
   disclaimer). GA4: Holly added as Administrator; andy@ and dominique@
   bigondigital.co.za are not Google accounts.
+- **Seasonal banner LIVE (2 Dec):** "WHT Seasonal" .htaccess block
+  (build/server/htaccess-seasonal.txt) serves
+  /assets/img/wht-email-signature-christmas.gif at the signature's fixed
+  address from 1 Dec to 5 Jan every year (server clock); 1 h cache on both.
+  Test any day with ?preview=christmas / ?preview=standard. Banner: Santa's
+  sleigh (build/email-signature/sleigh.mjs) over stars and snow, "Happy
+  Holidays & a Happy New Year" (user's wording, not "Merry Christmas"),
+  ~650 KB. Verified live: plain address = holiday banner, preview=standard =
+  standard banner.
 - WP-Optimize showed a setup wizard offering to turn on minify/"lighter
   files": exited WITHOUT saving. Don't accept it: it can reorder CSS.
   Purge reliably via the admin-bar "Purge cache for all pages" link.
