@@ -199,7 +199,7 @@ const X = 332;
 function scenes(t) {
     let v = vis(t, ...SCENES[0]);
     if (v > 0 && XMAS) {
-        text('Merry Christmas', X, 74, { font: HEAD, size: 30, weight: 800, alpha: v, dx: (1 - v) * 24, italic: true });
+        text('Happy Holidays', X, 74, { font: HEAD, size: 30, weight: 800, alpha: v, dx: (1 - v) * 24, italic: true });
         text('& a Happy New Year', X, 108, { font: HEAD, size: 26, weight: 800, color: C.yellow, alpha: v, dx: (1 - v) * 40, italic: true });
     } else if (v > 0) {
         text('Problems Found.', X, 70, { font: HEAD, size: 28, weight: 800, alpha: v, dx: (1 - v) * 24, italic: true });
