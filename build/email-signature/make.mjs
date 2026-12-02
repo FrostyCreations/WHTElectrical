@@ -1,10 +1,13 @@
-/* WHT Electrical email-signature GIF: 1200 x 320 (2x), shown at 600 x 160,
-   ~330 KB, 9 s loop. Insert it in the signature with width="600".
+/* WHT Electrical email-signature GIFs: 1200 x 320 (2x), shown at 600 x 160,
+   9 s loop. Insert in the signature with width="600".
    Setup once, in this folder: npm i @napi-rs/canvas@0.1.65 gifenc@1.0.3
-   Run: node make.mjs ../../assets/img/wht-email-signature.gif [--scale 1|2] [--frames dir]
+   Standard (~330 KB): node make.mjs ../../assets/img/wht-email-signature.gif
+   Christmas (~650 KB, sleigh + snow): node make.mjs ../../assets/img/wht-email-signature-christmas.gif --theme christmas
+   The server swaps them by date: build/server/htaccess-seasonal.txt.
    Copy only from the approved site copy (SITE in build/layout.mjs). */
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import gifenc from 'gifenc';
+import { sleighSvg, SLEIGH_W, SLEIGH_H } from './sleigh.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 
@@ -13,6 +16,10 @@ const args = process.argv.slice(2);
 const out = args[0] || 'wht-signature.gif';
 const S = Number((args.find((a, i) => args[i - 1] === '--scale')) || 2);
 const framesDir = args.find((a, i) => args[i - 1] === '--frames');
+/* --theme christmas: Santa's sleigh flies across a starry, snowy sky,
+   and the greeting comes first. */
+const THEME = args.find((a, i) => args[i - 1] === '--theme') || 'standard';
+const XMAS = THEME === 'christmas';
 
 const exo = GlobalFonts.registerFromPath(`${SITE_DIR}/fonts/exo-2-latin-wght.woff2`, 'Exo2');
 const inter = GlobalFonts.registerFromPath(`${SITE_DIR}/fonts/inter-latin-wght.woff2`, 'InterW');
@@ -23,7 +30,7 @@ const BODY = inter ? 'InterW' : 'Segoe UI';
    S times that, so it stays sharp on high-resolution screens when the
    signature shows it at width="600". FPS 10 = exact 100 ms GIF delays. */
 const W = 600, H = 160, FPS = 10;
-const C = { navy: '#16233B', yellow: '#FFC72C', lit: '#FFF3C4', white: '#FFFFFF', label: '#D3DAE6' };
+const C = { navy: '#16233B', yellow: '#FFC72C', lit: '#FFF3C4', white: '#FFFFFF', label: '#D3DAE6', red: '#E5383B', green: '#34B35A', gold: '#FFD966', ice: '#F4F8FF' };
 
 const svg = readFileSync(`${SITE_DIR}/img/wht-logo.svg`, 'utf8');
 /* Rasterise the logo at the final pixel size, not at its natural size. */
@@ -76,7 +83,8 @@ const mix = (c1, c2, k) => {
 };
 
 /* Bolt box: tip ends 14 px above the bottom bar. */
-const BOLT_BOX = { x: 224, y: 14, w: 90, h: 124 };
+/* Christmas: the bolt sits lower, clear of the sleigh's flight path. */
+const BOLT_BOX = XMAS ? { x: 232, y: 44, w: 74, h: 98 } : { x: 224, y: 14, w: 90, h: 124 };
 function bolt(t) {
     const s = strike(t);
     const { x, y, w, h } = BOLT_BOX;
@@ -96,9 +104,76 @@ function bolt(t) {
     ctx.restore();
 }
 
+/* ---------- Christmas sky ----------
+   Everything loops seamlessly over DUR: snow falls a whole number of
+   screen heights per loop, stars twinkle on whole-number cycles. */
+const SLEIGH_PX = 116;                          /* display width */
+const sleighImg = XMAS ? await loadImage(Buffer.from(sleighSvg(C.yellow, Math.round(SLEIGH_PX * S)))) : null;
+const SLEIGH_DH = SLEIGH_PX * SLEIGH_H / SLEIGH_W;
+const FLIGHT = [0.0, 3.8];                      /* seconds of each loop */
+
+const rnd = (() => { let x = 7; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
+const STARS = Array.from({ length: 16 }, () => ({ x: 8 + rnd() * 584, y: 4 + rnd() * 40, ph: rnd() * 6.28, m: 2 + Math.floor(rnd() * 3) }));
+const SNOW = Array.from({ length: 14 }, () => ({ x: rnd() * W, y: rnd() * (H + 10), r: 0.9 + rnd() * 0.8, k: 1 + Math.floor(rnd() * 2), ph: rnd() * 6.28 }));
+
+function sky(t) {
+    for (const s of STARS) {
+        /* stepped every 0.6 s: a twinkle, without every frame changing */
+        const ts = Math.floor(t / 0.6) * 0.6;
+        const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(s.ph + ts * 2 * Math.PI * s.m / DUR * 3));
+        ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        ctx.fillRect(s.x, s.y, 1.2, 1.2);
+    }
+    for (const f of SNOW) {
+        const y = (f.y + t * (H + 10) * f.k / DUR) % (H + 10) - 5;
+        const x = f.x + 5 * Math.sin(f.ph + t * 2 * Math.PI * 2 / DUR);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+/* Sleigh position at time t (null outside its flight). */
+function sleighAt(t) {
+    const p = (t - FLIGHT[0]) / (FLIGHT[1] - FLIGHT[0]);
+    if (p < 0 || p > 1) return null;
+    return {
+        x: -SLEIGH_PX - 10 + p * (W + SLEIGH_PX + 30),
+        y: 11 - 8 * Math.sin(Math.PI * p) + 1.2 * Math.sin(t * 7),
+        a: -0.07 * Math.cos(Math.PI * p),
+    };
+}
+function sparkle(x, y, r, colour, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.3, y - r * 0.3); ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * 0.3, y + r * 0.3); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.3, y + r * 0.3);
+    ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.3, y - r * 0.3);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+}
+function sleigh(t) {
+    /* sparkle trail off the back of the runner */
+    for (let k = 1; k <= 14; k++) {
+        const q = sleighAt(t - k * 0.07);
+        if (!q) continue;
+        const r = (2.6 - k * 0.15) * (0.75 + 0.25 * Math.sin(k * 2.1 + t * 18));
+        sparkle(q.x + 6, q.y + SLEIGH_DH * 0.88, Math.max(r, 0.6), k % 2 ? C.yellow : C.white, 1 - k / 15);
+    }
+    const p = sleighAt(t);
+    if (!p) return;
+    ctx.save();
+    ctx.translate(p.x + SLEIGH_PX / 2, p.y + SLEIGH_DH / 2);
+    ctx.rotate(p.a);
+    ctx.drawImage(sleighImg, -SLEIGH_PX / 2, -SLEIGH_DH / 2, SLEIGH_PX, SLEIGH_DH);
+    ctx.restore();
+}
+
 function background(t) {
     ctx.fillStyle = C.navy;
     ctx.fillRect(0, 0, W, H);
+    if (XMAS) sky(t);
     bolt(t);
     ctx.fillStyle = C.yellow;
     ctx.fillRect(0, H - 4, W, 4);
@@ -123,7 +198,10 @@ const X = 332;
 /* Copy: SITE.tagline, phones, services, domain. */
 function scenes(t) {
     let v = vis(t, ...SCENES[0]);
-    if (v > 0) {
+    if (v > 0 && XMAS) {
+        text('Merry Christmas', X, 74, { font: HEAD, size: 30, weight: 800, alpha: v, dx: (1 - v) * 24, italic: true });
+        text('& a Happy New Year', X, 108, { font: HEAD, size: 26, weight: 800, color: C.yellow, alpha: v, dx: (1 - v) * 40, italic: true });
+    } else if (v > 0) {
         text('Problems Found.', X, 70, { font: HEAD, size: 28, weight: 800, alpha: v, dx: (1 - v) * 24, italic: true });
         text('Solutions Delivered.', X, 104, { font: HEAD, size: 28, weight: 800, color: C.yellow, alpha: v, dx: (1 - v) * 40, italic: true });
     }
@@ -151,8 +229,9 @@ for (let i = 0; i < N; i++) {
     background(t);
     drawLogo();
     scenes(t);
+    if (XMAS) sleigh(t);
     frames.push(ctx.getImageData(0, 0, W * S, H * S).data.slice());
-    if (strike(t) > 0) lit.push(i);
+    if (strike(t) > 0 || XMAS) lit.push(i);
     if (framesDir) {
         mkdirSync(framesDir, { recursive: true });
         writeFileSync(`${framesDir}/f${String(i).padStart(3, '0')}.png`, canvas.toBuffer('image/png'));
@@ -165,7 +244,7 @@ const pick = new Set([...frames.keys()].filter((i) => i % 5 === 0).concat(lit));
 const sample = [...pick].map((i) => frames[i]);
 const big = new Uint8ClampedArray(sample.reduce((n, f) => n + f.length, 0));
 let o = 0; for (const f of sample) { big.set(f, o); o += f.length; }
-const palette = quantize(big, 95);
+const palette = quantize(big, XMAS ? 79 : 95);
 /* Last slot is the "unchanged" colour: each frame after the first
    stores only the pixels that differ from the one before it. */
 const TRANSPARENT = palette.length;
