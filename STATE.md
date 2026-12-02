@@ -175,8 +175,11 @@ In order (repo work first, then wp-admin, then off-site):
   loop, ~330 KB; first frame = logo + tagline for Outlook). Regenerate
   with build/email-signature/make.mjs (deps in its header). Outlook-ready
   HTML: build/email-signature/wht-signature.html (banner + clickable
-  contact line + disclaimer), also in Google Drive (francois.theron801
-  account, private: share "anyone with link"). SOP + disclaimer doc:
+  contact line + disclaimer), in the Big On Digital "Email Signature"
+  Drive folder (1-ezHvWBFV2xq_DGxNaORS3o4cJVjQXDl), file
+  1Vq-BgBTKAfyPMnP0XZ9gLlOvQgb-2jmN; the folder's link access is
+  "anyone can EDIT". An older private copy sits in francois.theron801's
+  My Drive (1G-DT5_LOUDsIGE3EjzqCZe8IgHrRMo7p), no longer linked. SOP + disclaimer doc:
   https://claude.ai/artifact/EA3Hi6b5t3EBDFXStLRm1n (WHT to approve the
   disclaimer). GA4: Holly added as Administrator; andy@ and dominique@
   bigondigital.co.za are not Google accounts.
